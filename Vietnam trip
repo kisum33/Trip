@@ -1,1 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIETNAM / SAIGON 2027 旅遊行程表</title>
+<style>
+  :root {
+    --primary: #15803d;
+    --primary-light: #f0fdf4;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+  header {
+    background: var(--card); border-bottom: 1px solid var(--border);
+    padding: 16px 20px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; max-width: 900px; margin: 0 auto; }
+  .trip-title-input {
+    font-size: 1.25rem; font-weight: 700; border: 1px dashed transparent;
+    background: transparent; color: var(--text); padding: 4px 8px; border-radius: 6px; width: 100%; max-width: 460px;
+  }
+  .trip-title-input:hover, .trip-title-input:focus { border-color: var(--primary); background: var(--primary-light); outline: none; }
+  .trip-subtitle { max-width: 900px; margin: 6px auto 0; font-size: 0.85rem; color: var(--muted); padding: 0 8px; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: none; border-radius: 8px; padding: 8px 14px;
+    font-size: 0.9rem; font-weight: 600; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: #166534; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f1f5f9; }
+  .btn-danger { background: #fee2e2; color: #dc2626; padding: 4px 8px; font-size: 0.8rem; }
+
+  .container { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+
+  .day-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+  .day-tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 16px; border-radius: 20px; white-space: nowrap; font-weight: 600;
+  }
+  .day-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .day-tab-add { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+
+  .add-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .form-grid { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  input, select, textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+  .timeline { display: flex; flex-direction: column; gap: 12px; }
+  .item-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;
+  }
+  .item-time {
+    background: var(--primary-light); color: var(--primary); font-weight: 700;
+    padding: 6px 10px; border-radius: 8px; min-width: 82px; text-align: center; font-size: 0.85rem; line-height: 1.25;
+  }
+  .item-body { flex: 1; }
+  .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+  .item-title { font-weight: 700; font-size: 1.05rem; }
+  .tag {
+    font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600;
+    background: #f1f5f9; color: #475569; white-space: nowrap;
+  }
+  .tag-food { background: #fef3c7; color: #b45309; }
+  .tag-spot { background: #dcfce7; color: #15803d; }
+  .tag-trans { background: #e0e7ff; color: #4338ca; }
+  .tag-hotel { background: #fce7f3; color: #be185d; }
+
+  .item-note { color: var(--muted); font-size: 0.9rem; margin: 6px 0; line-height: 1.45; }
+  .item-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+  .map-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .map-link:hover { text-decoration: underline; }
+
+  .vote-btn {
+    background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c;
+    padding: 3px 10px; border-radius: 14px; font-size: 0.8rem;
+  }
+
+  .notice-box {
+    margin-top: 24px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 24px;
+    font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <input type="text" id="tripTitle" class="trip-title-input" value="🇻🇳 VIETNAM / SAIGON 2027（03/18 — 03/23）" onchange="saveLocal()">
+    <div class="toolbar">
+      <button class="btn-primary" onclick="shareViaURL()">🔗 複製最新協作連結</button>
+      <button class="btn-outline" onclick="exportJSON()">📤 匯出備份</button>
+      <button class="btn-outline" onclick="document.getElementById('importFile').click()">📥 匯入</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    </div>
+  </div>
+  <div class="trip-subtitle">6 人自由行・吃好喝好・順路不繞路｜建議 Grab／包車移動・Villa 當天不加塞景點</div>
+</header>
+
+<div class="container">
+  <div class="day-tabs" id="dayTabs"></div>
+
+  <div class="add-card">
+    <div class="form-grid">
+      <input type="time" id="inTime" value="09:00">
+      <input type="text" id="inPlace" placeholder="地點 / 餐廳名稱 (例：粉紅教堂)">
+      <select id="inType">
+        <option value="spot">📸 景點</option>
+        <option value="food">🍜 美食</option>
+        <option value="trans">🚆 交通</option>
+        <option value="hotel">🏨 住宿</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input type="text" id="inPeriod" placeholder="時段標籤（例：早餐、上午、午餐、下午、傍晚、晚上）" style="flex:1; min-width:140px;">
+      <input type="text" id="inNote" placeholder="備註（米其林必比登、預約代號、預算...）" style="flex:2; min-width:200px;">
+      <input type="text" id="inAuthor" placeholder="填寫人" style="flex:1; min-width:100px;">
+      <button class="btn-primary" onclick="addItem()">＋ 加入行程</button>
+    </div>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
+
+  <div class="notice-box">
+    ※ 2027 航班、店休、演出及郵輪時段，出發前再確認。建議 Grab／包車移動・Villa 當天不加塞景點。
+  </div>
+</div>
+
+<div class="toast" id="toast">已複製協作連結！</div>
+
+<script>
+  const dayLabels = {
+    1: "Day 1（03/18 THU）第一郡・市中心",
+    2: "Day 2（03/19 FRI）第三郡・Tân Định",
+    3: "Day 3（03/20 SAT）Phú Nhuận・潮牌商圈",
+    4: "Day 4（03/21 SUN）Hồ Tràm・海濱 Villa",
+    5: "Day 5（03/22 MON）草田區・設計選物與好酒",
+    6: "Day 6（03/23 TUE）第一郡・最後採買"
+  };
+
+  let tripData = {
+    title: "🇻🇳 VIETNAM / SAIGON 2027（03/18 — 03/23）",
+    currentDay: 1,
+    dayLabels: { ...dayLabels },
+    days: {
+      1: [
+        { id: 101, time: "12:00", period: "午餐", place: "Bếp Mẹ Ỉn", type: "food", note: "米其林必比登", author: "行程表", votes: 6 },
+        { id: 102, time: "14:30", period: "下午", place: "The New Playground → 26 Lý Tự Trọng → 42 Tôn Thất Thiệp → 阮惠步行街", type: "spot", note: "城市潮牌 × 市中心順路逛街", author: "行程表", votes: 6 },
+        { id: 103, time: "19:00", period: "晚餐", place: "Ốc Đào", type: "food", note: "越南海鮮・米其林入選", author: "行程表", votes: 6 }
+      ],
+      2: [
+        { id: 201, time: "08:30", period: "早餐", place: "Phở Miến Gà Kỳ Đồng", type: "food", note: "雞肉河粉", author: "行程表", votes: 6 },
+        { id: 202, time: "10:00", period: "上午", place: "Oromia Coffee → 粉紅教堂", type: "spot", note: "第三郡咖啡與拍照", author: "行程表", votes: 6 },
+        { id: 203, time: "12:30", period: "午餐", place: "Bánh Xèo 46A", type: "food", note: "米其林越南煎餅", author: "行程表", votes: 6 },
+        { id: 204, time: "14:30", period: "下午", place: "Tân Định Compound / PUSH PUSH", type: "spot", note: "選物與潮牌探索", author: "行程表", votes: 6 },
+        { id: 205, time: "17:30", period: "傍晚", place: "Cục Gạch Quán", type: "food", note: "米其林越南家常菜", author: "行程表", votes: 6 },
+        { id: 206, time: "20:00", period: "晚上", place: "À Ố Show → 裴援街夜生活", type: "spot", note: "演出與夜生活體驗（留意演出時段）", author: "行程表", votes: 6 }
+      ],
+      3: [
+        { id: 301, time: "08:30", period: "早餐", place: "Phở Minh", type: "food", note: "米其林牛肉河粉", author: "行程表", votes: 6 },
+        { id: 302, time: "10:00", period: "上午", place: "11 Garmentory", type: "spot", note: "越南潮牌", author: "行程表", votes: 6 },
+        { id: 303, time: "12:30", period: "午餐", place: "Cơm Tấm Ba Ghiền", type: "food", note: "烤豬排碎米飯", author: "行程表", votes: 6 },
+        { id: 304, time: "14:30", period: "下午", place: "Nguyễn Trãi → NOI Space 古著", type: "spot", note: "潮牌商圈與古著尋寶", author: "行程表", votes: 6 },
+        { id: 305, time: "19:30", period: "晚上", place: "REVER 豪華郵輪晚宴", type: "food", note: "留意郵輪時段，出發前再確認", author: "行程表", votes: 6 }
+      ],
+      4: [
+        { id: 401, time: "09:00", period: "09:00", place: "市區退房・包車出發", type: "trans", note: "前往 Hồ Tràm・海濱 Villa", author: "行程表", votes: 6 },
+        { id: 402, time: "12:00", period: "中午", place: "度假村周邊海景／海鮮午餐", type: "food", note: "Hồ Tràm 海濱午餐", author: "行程表", votes: 6 },
+        { id: 403, time: "15:00", period: "15:00", place: "三臥室私人泳池 Villa 入住", type: "hotel", note: "Villa 當天不加塞景點", author: "行程表", votes: 6 },
+        { id: 404, time: "16:30", period: "下午", place: "泳池 → 沙灘拍照 → 海邊夕陽", type: "spot", note: "海濱 Villa 放空時光", author: "行程表", votes: 6 },
+        { id: 405, time: "19:00", period: "晚上", place: "度假村晚餐・六人放鬆", type: "food", note: "海濱 Villa × 放鬆享受", author: "行程表", votes: 6 }
+      ],
+      5: [
+        { id: 501, time: "09:00", period: "上午", place: "Villa 早餐・游泳・退房", type: "hotel", note: "海濱 Villa 早晨時光", author: "行程表", votes: 6 },
+        { id: 502, time: "12:00", period: "中午", place: "包車返回胡志明市區", type: "trans", note: "從 Hồ Tràm 返回市區", author: "行程表", votes: 6 },
+        { id: 503, time: "16:00", period: "16:00", place: "Thảo Điền", type: "spot", note: "設計小店・咖啡（草田區）", author: "行程表", votes: 6 },
+        { id: 504, time: "18:30", period: "晚餐", place: "Madame Lam", type: "food", note: "米其林入選越南料理", author: "行程表", votes: 6 },
+        { id: 505, time: "21:00", period: "晚上", place: "草田區酒吧／調酒；按摩視體力", type: "spot", note: "設計選物與好酒", author: "行程表", votes: 6 }
+      ],
+      6: [
+        { id: 601, time: "08:30", period: "早餐", place: "Phở Việt Nam", type: "food", note: "米其林河粉", author: "行程表", votes: 6 },
+        { id: 602, time: "10:00", period: "上午", place: "The Cafe Apartments 咖啡公寓", type: "spot", note: "第一郡咖啡公寓", author: "行程表", votes: 6 },
+        { id: 603, time: "12:00", period: "中午", place: "越南料理・咖啡", type: "food", note: "最後一頓越式美食與咖啡", author: "行程表", votes: 6 },
+        { id: 604, time: "14:00", period: "下午", place: "伴手禮 → 越式洗頭／按摩（彈性）", type: "spot", note: "最後採買與彈性放鬆", author: "行程表", votes: 6 },
+        { id: 605, time: "18:30", period: "晚間", place: "機場・華航返台", type: "trans", note: "2027 航班時段出發前再確認", author: "行程表", votes: 6 }
+      ]
+    }
+  };
+
+  function init() {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith("#data=")) {
+      try {
+        const decoded = decodeURIComponent(escape(atob(hash.replace("#data=", ""))));
+        const parsed = JSON.parse(decoded);
+        tripData = { ...tripData, ...parsed, dayLabels: { ...dayLabels, ...(parsed.dayLabels || {}) } };
+        showToast("已載入分享的共用行程！");
+      } catch (e) {
+        console.error("解析分享連結失敗", e);
+      }
+    } else {
+      const saved = localStorage.getItem("shared_trip_data_saigon_2027");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        tripData = { ...tripData, ...parsed, dayLabels: { ...dayLabels, ...(parsed.dayLabels || {}) } };
+      }
+    }
+    document.getElementById("tripTitle").value = tripData.title;
+    render();
+  }
+
+  function saveLocal() {
+    tripData.title = document.getElementById("tripTitle").value;
+    localStorage.setItem("shared_trip_data_saigon_2027", JSON.stringify(tripData));
+  }
+
+  function render() {
+    saveLocal();
+    const tabsEl = document.getElementById("dayTabs");
+    tabsEl.innerHTML = "";
+    const dayKeys = Object.keys(tripData.days).map(Number).sort((a,b)=>a-b);
+
+    dayKeys.forEach(d => {
+      const btn = document.createElement("button");
+      btn.className = `day-tab ${d === tripData.currentDay ? "active" : ""}`;
+      btn.textContent = tripData.dayLabels?.[d] || `Day ${d}`;
+      btn.onclick = () => { tripData.currentDay = d; render(); };
+      tabsEl.appendChild(btn);
+    });
+
+    const addDayBtn = document.createElement("button");
+    addDayBtn.className = "day-tab day-tab-add";
+    addDayBtn.textContent = "＋ 增加天數";
+    addDayBtn.onclick = () => {
+      const nextDay = dayKeys.length ? Math.max(...dayKeys) + 1 : 1;
+      tripData.days[nextDay] = [];
+      tripData.dayLabels[nextDay] = `Day ${nextDay}`;
+      tripData.currentDay = nextDay;
+      render();
+    };
+    tabsEl.appendChild(addDayBtn);
+
+    const listEl = document.getElementById("timeline");
+    listEl.innerHTML = "";
+    const items = (tripData.days[tripData.currentDay] || []).sort((a,b) => a.time.localeCompare(b.time));
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px 0;">這天還沒有排行程，從上方新增第一個地點吧！</div>`;
+      return;
+    }
+
+    const typeMap = {
+      spot: { label: "景點", cls: "tag-spot" },
+      food: { label: "美食", cls: "tag-food" },
+      trans: { label: "交通", cls: "tag-trans" },
+      hotel: { label: "住宿", cls: "tag-hotel" }
+    };
+
+    items.forEach(item => {
+      const t = typeMap[item.type] || typeMap.spot;
+      const cleanPlaceForMap = item.place.split("→")[0].split("/")[0].trim();
+      const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanPlaceForMap + " Ho Chi Minh City")}`;
+      const card = document.createElement("div");
+      card.className = "item-card";
+      const timeDisplay = item.period && item.period !== item.time
+        ? `${escapeHtml(item.period)}<br><span style="font-size:0.75rem; opacity:0.8;">${item.time}</span>`
+        : item.time;
+
+      card.innerHTML = `
+        <div class="item-time">${timeDisplay}</div>
+        <div class="item-body">
+          <div class="item-header">
+            <div>
+              <span class="tag ${t.cls}">${t.label}</span>
+              <span class="item-title" style="margin-left:6px;">${escapeHtml(item.place)}</span>
+            </div>
+            <button class="btn-danger" onclick="deleteItem(${item.id})">刪除</button>
+          </div>
+          ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ""}
+          <div class="item-footer">
+            <div>
+              <a class="map-link" href="${mapUrl}" target="_blank">📍 Google 地圖</a>
+              <span style="margin-left:10px;">✍️ ${escapeHtml(item.author || "旅伴")}</span>
+            </div>
+            <button class="vote-btn" onclick="voteItem(${item.id})">👍 想去 (${item.votes || 0})</button>
+          </div>
+        </div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  function addItem() {
+    const time = document.getElementById("inTime").value || "09:00";
+    const place = document.getElementById("inPlace").value.trim();
+    const type = document.getElementById("inType").value;
+    const period = document.getElementById("inPeriod").value.trim() || time;
+    const note = document.getElementById("inNote").value.trim();
+    const author = document.getElementById("inAuthor").value.trim() || "旅伴";
+
+    if (!place) { alert("請輸入地點或餐廳名稱！"); return; }
+
+    tripData.days[tripData.currentDay].push({
+      id: Date.now(), time, period, place, type, note, author, votes: 1
+    });
+
+    document.getElementById("inPlace").value = "";
+    document.getElementById("inPeriod").value = "";
+    document.getElementById("inNote").value = "";
+    render();
+  }
+
+  function deleteItem(id) {
+    tripData.days[tripData.currentDay] = tripData.days[tripData.currentDay].filter(i => i.id !== id);
+    render();
+  }
+
+  function voteItem(id) {
+    const item = tripData.days[tripData.currentDay].find(i => i.id === id);
+    if (item) { item.votes = (item.votes || 0) + 1; render(); }
+  }
+
+  function shareViaURL() {
+    saveLocal();
+    const jsonStr = JSON.stringify(tripData);
+    const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+    const shareUrl = `${window.location.origin}${window.location.pathname}#data=${encoded}`;
+    window.history.replaceState(null, "", `#data=${encoded}`);
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      showToast("✅ 已複製最新協作連結！貼給旅伴即可同步檢視與接力編輯");
+    });
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(tripData, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${tripData.title}.json`;
+    a.click();
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        tripData = JSON.parse(ev.target.result);
+        render();
+        showToast("📥 行程檔匯入成功！");
+      } catch { alert("檔案格式錯誤"); }
+    };
+    reader.readAsText(file);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  init();
+</script>
+</body>
+</html>
 
