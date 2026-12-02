@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIETNAM / SAIGON 2027 旅遊行程表</title>
+<title>VIETNAM / SAIGON 2027</title>
 <style>
   :root {
     --primary: #15803d;
@@ -43,13 +43,15 @@
 
   .container { max-width: 900px; margin: 20px auto; padding: 0 16px; }
 
-  .day-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+  .day-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .day-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; flex: 1; }
   .day-tab {
     background: var(--card); border: 1px solid var(--border); color: var(--muted);
-    padding: 8px 16px; border-radius: 20px; white-space: nowrap; font-weight: 600;
+    padding: 8px 16px; border-radius: 20px; white-space: nowrap; font-weight: 700; letter-spacing: 0.03em;
   }
   .day-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .day-tab-add { background: transparent; border: 1px dashed var(--muted); color: var(--muted); }
+  .day-btn-add { background: #fff; border: 1px dashed var(--primary); color: var(--primary); padding: 7px 12px; border-radius: 18px; font-size: 0.82rem; white-space: nowrap; }
+  .day-btn-del { background: #fff; border: 1px dashed #ef4444; color: #dc2626; padding: 7px 12px; border-radius: 18px; font-size: 0.82rem; white-space: nowrap; }
 
   .add-card {
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -84,14 +86,9 @@
   .tag-hotel { background: #fce7f3; color: #be185d; }
 
   .item-note { color: var(--muted); font-size: 0.9rem; margin: 6px 0; line-height: 1.45; }
-  .item-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; gap: 6px; }
+  .item-footer { display: flex; justify-content: flex-start; align-items: center; margin-top: 8px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; gap: 10px; }
   .map-link { color: var(--primary); text-decoration: none; font-weight: 600; }
   .map-link:hover { text-decoration: underline; }
-
-  .vote-btn {
-    background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c;
-    padding: 3px 10px; border-radius: 14px; font-size: 0.8rem;
-  }
 
   .notice-box {
     margin-top: 24px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
@@ -110,7 +107,7 @@
 
 <header>
   <div class="header-top">
-    <input type="text" id="tripTitle" class="trip-title-input" value="🇻🇳 VIETNAM / SAIGON 2027（03/18 — 03/23）" onchange="saveLocal()">
+    <input type="text" id="tripTitle" class="trip-title-input" value="🇻🇳 VIETNAM / SAIGON 2027 (03/18 - 03/23)" onchange="saveLocal()">
     <div class="toolbar">
       <button class="btn-primary" onclick="shareViaURL()">🔗 複製最新協作連結</button>
       <button class="btn-outline" onclick="exportJSON()">📤 匯出備份</button>
@@ -122,7 +119,11 @@
 </header>
 
 <div class="container">
-  <div class="day-tabs" id="dayTabs"></div>
+  <div class="day-controls">
+    <div class="day-tabs" id="dayTabs"></div>
+    <button class="day-btn-add" onclick="addDay()">＋ ADD DAY</button>
+    <button class="day-btn-del" onclick="deleteCurrentDay()">× DEL DAY</button>
+  </div>
 
   <div class="add-card">
     <div class="form-grid">
@@ -153,60 +154,50 @@
 <div class="toast" id="toast">已複製協作連結！</div>
 
 <script>
-  const dayLabels = {
-    1: "Day 1（03/18 THU）第一郡・市中心",
-    2: "Day 2（03/19 FRI）第三郡・Tân Định",
-    3: "Day 3（03/20 SAT）Phú Nhuận・潮牌商圈",
-    4: "Day 4（03/21 SUN）Hồ Tràm・海濱 Villa",
-    5: "Day 5（03/22 MON）草田區・設計選物與好酒",
-    6: "Day 6（03/23 TUE）第一郡・最後採買"
-  };
-
   let tripData = {
-    title: "🇻🇳 VIETNAM / SAIGON 2027（03/18 — 03/23）",
+    title: "🇻🇳 VIETNAM / SAIGON 2027 (03/18 - 03/23)",
     currentDay: 1,
-    dayLabels: { ...dayLabels },
     days: {
       1: [
-        { id: 101, time: "12:00", period: "午餐", place: "Bếp Mẹ Ỉn", type: "food", note: "米其林必比登", author: "行程表", votes: 6 },
-        { id: 102, time: "14:30", period: "下午", place: "The New Playground → 26 Lý Tự Trọng → 42 Tôn Thất Thiệp → 阮惠步行街", type: "spot", note: "城市潮牌 × 市中心順路逛街", author: "行程表", votes: 6 },
-        { id: 103, time: "19:00", period: "晚餐", place: "Ốc Đào", type: "food", note: "越南海鮮・米其林入選", author: "行程表", votes: 6 }
+        { id: 101, time: "12:00", period: "午餐", place: "Bếp Mẹ Ỉn", type: "food", note: "米其林必比登", author: "行程表" },
+        { id: 102, time: "14:30", period: "下午", place: "The New Playground → 26 Lý Tự Trọng → 42 Tôn Thất Thiệp → 阮惠步行街", type: "spot", note: "城市潮牌 × 市中心順路逛街", author: "行程表" },
+        { id: 103, time: "19:00", period: "晚餐", place: "Ốc Đào", type: "food", note: "越南海鮮・米其林入選", author: "行程表" }
       ],
       2: [
-        { id: 201, time: "08:30", period: "早餐", place: "Phở Miến Gà Kỳ Đồng", type: "food", note: "雞肉河粉", author: "行程表", votes: 6 },
-        { id: 202, time: "10:00", period: "上午", place: "Oromia Coffee → 粉紅教堂", type: "spot", note: "第三郡咖啡與拍照", author: "行程表", votes: 6 },
-        { id: 203, time: "12:30", period: "午餐", place: "Bánh Xèo 46A", type: "food", note: "米其林越南煎餅", author: "行程表", votes: 6 },
-        { id: 204, time: "14:30", period: "下午", place: "Tân Định Compound / PUSH PUSH", type: "spot", note: "選物與潮牌探索", author: "行程表", votes: 6 },
-        { id: 205, time: "17:30", period: "傍晚", place: "Cục Gạch Quán", type: "food", note: "米其林越南家常菜", author: "行程表", votes: 6 },
-        { id: 206, time: "20:00", period: "晚上", place: "À Ố Show → 裴援街夜生活", type: "spot", note: "演出與夜生活體驗（留意演出時段）", author: "行程表", votes: 6 }
+        { id: 201, time: "08:30", period: "早餐", place: "Phở Miến Gà Kỳ Đồng", type: "food", note: "雞肉河粉", author: "行程表" },
+        { id: 202, time: "10:00", period: "上午", place: "Oromia Coffee → 粉紅教堂", type: "spot", note: "第三郡咖啡與拍照", author: "行程表" },
+        { id: 203, time: "12:30", period: "午餐", place: "Bánh Xèo 46A", type: "food", note: "米其林越南煎餅", author: "行程表" },
+        { id: 204, time: "14:30", period: "下午", place: "Tân Định Compound / PUSH PUSH", type: "spot", note: "選物與潮牌探索", author: "行程表" },
+        { id: 205, time: "17:30", period: "傍晚", place: "Cục Gạch Quán", type: "food", note: "米其林越南家常菜", author: "行程表" },
+        { id: 206, time: "20:00", period: "晚上", place: "À Ố Show → 裴援街夜生活", type: "spot", note: "演出與夜生活體驗（留意演出時段）", author: "行程表" }
       ],
       3: [
-        { id: 301, time: "08:30", period: "早餐", place: "Phở Minh", type: "food", note: "米其林牛肉河粉", author: "行程表", votes: 6 },
-        { id: 302, time: "10:00", period: "上午", place: "11 Garmentory", type: "spot", note: "越南潮牌", author: "行程表", votes: 6 },
-        { id: 303, time: "12:30", period: "午餐", place: "Cơm Tấm Ba Ghiền", type: "food", note: "烤豬排碎米飯", author: "行程表", votes: 6 },
-        { id: 304, time: "14:30", period: "下午", place: "Nguyễn Trãi → NOI Space 古著", type: "spot", note: "潮牌商圈與古著尋寶", author: "行程表", votes: 6 },
-        { id: 305, time: "19:30", period: "晚上", place: "REVER 豪華郵輪晚宴", type: "food", note: "留意郵輪時段，出發前再確認", author: "行程表", votes: 6 }
+        { id: 301, time: "08:30", period: "早餐", place: "Phở Minh", type: "food", note: "米其林牛肉河粉", author: "行程表" },
+        { id: 302, time: "10:00", period: "上午", place: "11 Garmentory", type: "spot", note: "越南潮牌", author: "行程表" },
+        { id: 303, time: "12:30", period: "午餐", place: "Cơm Tấm Ba Ghiền", type: "food", note: "烤豬排碎米飯", author: "行程表" },
+        { id: 304, time: "14:30", period: "下午", place: "Nguyễn Trãi → NOI Space 古著", type: "spot", note: "潮牌商圈與古著尋寶", author: "行程表" },
+        { id: 305, time: "19:30", period: "晚上", place: "REVER 豪華郵輪晚宴", type: "food", note: "留意郵輪時段，出發前再確認", author: "行程表" }
       ],
       4: [
-        { id: 401, time: "09:00", period: "09:00", place: "市區退房・包車出發", type: "trans", note: "前往 Hồ Tràm・海濱 Villa", author: "行程表", votes: 6 },
-        { id: 402, time: "12:00", period: "中午", place: "度假村周邊海景／海鮮午餐", type: "food", note: "Hồ Tràm 海濱午餐", author: "行程表", votes: 6 },
-        { id: 403, time: "15:00", period: "15:00", place: "三臥室私人泳池 Villa 入住", type: "hotel", note: "Villa 當天不加塞景點", author: "行程表", votes: 6 },
-        { id: 404, time: "16:30", period: "下午", place: "泳池 → 沙灘拍照 → 海邊夕陽", type: "spot", note: "海濱 Villa 放空時光", author: "行程表", votes: 6 },
-        { id: 405, time: "19:00", period: "晚上", place: "度假村晚餐・六人放鬆", type: "food", note: "海濱 Villa × 放鬆享受", author: "行程表", votes: 6 }
+        { id: 401, time: "09:00", period: "09:00", place: "市區退房・包車出發", type: "trans", note: "前往 Hồ Tràm・海濱 Villa", author: "行程表" },
+        { id: 402, time: "12:00", period: "中午", place: "度假村周邊海景／海鮮午餐", type: "food", note: "Hồ Tràm 海濱午餐", author: "行程表" },
+        { id: 403, time: "15:00", period: "15:00", place: "三臥室私人泳池 Villa 入住", type: "hotel", note: "Villa 當天不加塞景點", author: "行程表" },
+        { id: 404, time: "16:30", period: "下午", place: "泳池 → 沙灘拍照 → 海邊夕陽", type: "spot", note: "海濱 Villa 放空時光", author: "行程表" },
+        { id: 405, time: "19:00", period: "晚上", place: "度假村晚餐・六人放鬆", type: "food", note: "海濱 Villa × 放鬆享受", author: "行程表" }
       ],
       5: [
-        { id: 501, time: "09:00", period: "上午", place: "Villa 早餐・游泳・退房", type: "hotel", note: "海濱 Villa 早晨時光", author: "行程表", votes: 6 },
-        { id: 502, time: "12:00", period: "中午", place: "包車返回胡志明市區", type: "trans", note: "從 Hồ Tràm 返回市區", author: "行程表", votes: 6 },
-        { id: 503, time: "16:00", period: "16:00", place: "Thảo Điền", type: "spot", note: "設計小店・咖啡（草田區）", author: "行程表", votes: 6 },
-        { id: 504, time: "18:30", period: "晚餐", place: "Madame Lam", type: "food", note: "米其林入選越南料理", author: "行程表", votes: 6 },
-        { id: 505, time: "21:00", period: "晚上", place: "草田區酒吧／調酒；按摩視體力", type: "spot", note: "設計選物與好酒", author: "行程表", votes: 6 }
+        { id: 501, time: "09:00", period: "上午", place: "Villa 早餐・游泳・退房", type: "hotel", note: "海濱 Villa 早晨時光", author: "行程表" },
+        { id: 502, time: "12:00", period: "中午", place: "包車返回胡志明市區", type: "trans", note: "從 Hồ Tràm 返回市區", author: "行程表" },
+        { id: 503, time: "16:00", period: "16:00", place: "Thảo Điền", type: "spot", note: "設計小店・咖啡（草田區）", author: "行程表" },
+        { id: 504, time: "18:30", period: "晚餐", place: "Madame Lam", type: "food", note: "米其林入選越南料理", author: "行程表" },
+        { id: 505, time: "21:00", period: "晚上", place: "草田區酒吧／調酒；按摩視體力", type: "spot", note: "設計選物與好酒", author: "行程表" }
       ],
       6: [
-        { id: 601, time: "08:30", period: "早餐", place: "Phở Việt Nam", type: "food", note: "米其林河粉", author: "行程表", votes: 6 },
-        { id: 602, time: "10:00", period: "上午", place: "The Cafe Apartments 咖啡公寓", type: "spot", note: "第一郡咖啡公寓", author: "行程表", votes: 6 },
-        { id: 603, time: "12:00", period: "中午", place: "越南料理・咖啡", type: "food", note: "最後一頓越式美食與咖啡", author: "行程表", votes: 6 },
-        { id: 604, time: "14:00", period: "下午", place: "伴手禮 → 越式洗頭／按摩（彈性）", type: "spot", note: "最後採買與彈性放鬆", author: "行程表", votes: 6 },
-        { id: 605, time: "18:30", period: "晚間", place: "機場・華航返台", type: "trans", note: "2027 航班時段出發前再確認", author: "行程表", votes: 6 }
+        { id: 601, time: "08:30", period: "早餐", place: "Phở Việt Nam", type: "food", note: "米其林河粉", author: "行程表" },
+        { id: 602, time: "10:00", period: "上午", place: "The Cafe Apartments 咖啡公寓", type: "spot", note: "第一郡咖啡公寓", author: "行程表" },
+        { id: 603, time: "12:00", period: "中午", place: "越南料理・咖啡", type: "food", note: "最後一頓越式美食與咖啡", author: "行程表" },
+        { id: 604, time: "14:00", period: "下午", place: "伴手禮 → 越式洗頭／按摩（彈性）", type: "spot", note: "最後採買與彈性放鬆", author: "行程表" },
+        { id: 605, time: "18:30", period: "晚間", place: "機場・華航返台", type: "trans", note: "2027 航班時段出發前再確認", author: "行程表" }
       ]
     }
   };
@@ -217,16 +208,16 @@
       try {
         const decoded = decodeURIComponent(escape(atob(hash.replace("#data=", ""))));
         const parsed = JSON.parse(decoded);
-        tripData = { ...tripData, ...parsed, dayLabels: { ...dayLabels, ...(parsed.dayLabels || {}) } };
+        tripData = { ...tripData, ...parsed };
         showToast("已載入分享的共用行程！");
       } catch (e) {
         console.error("解析分享連結失敗", e);
       }
     } else {
-      const saved = localStorage.getItem("shared_trip_data_saigon_2027");
+      const saved = localStorage.getItem("shared_trip_data_saigon_2027_v2");
       if (saved) {
         const parsed = JSON.parse(saved);
-        tripData = { ...tripData, ...parsed, dayLabels: { ...dayLabels, ...(parsed.dayLabels || {}) } };
+        tripData = { ...tripData, ...parsed };
       }
     }
     document.getElementById("tripTitle").value = tripData.title;
@@ -235,7 +226,32 @@
 
   function saveLocal() {
     tripData.title = document.getElementById("tripTitle").value;
-    localStorage.setItem("shared_trip_data_saigon_2027", JSON.stringify(tripData));
+    localStorage.setItem("shared_trip_data_saigon_2027_v2", JSON.stringify(tripData));
+  }
+
+  function addDay() {
+    const dayKeys = Object.keys(tripData.days).map(Number).sort((a,b)=>a-b);
+    const nextDay = dayKeys.length ? Math.max(...dayKeys) + 1 : 1;
+    tripData.days[nextDay] = [];
+    tripData.currentDay = nextDay;
+    render();
+    showToast(`已新增 DAY ${nextDay}`);
+  }
+
+  function deleteCurrentDay() {
+    const dayKeys = Object.keys(tripData.days).map(Number).sort((a,b)=>a-b);
+    if (dayKeys.length <= 1) {
+      alert("至少要保留一天行程喔！");
+      return;
+    }
+    const targetDay = tripData.currentDay;
+    if (!confirm(`確定要刪除 DAY ${targetDay} 嗎？該天行程也會一併移除。`)) return;
+
+    delete tripData.days[targetDay];
+    const remaining = Object.keys(tripData.days).map(Number).sort((a,b)=>a-b);
+    tripData.currentDay = remaining[0];
+    render();
+    showToast(`已刪除 DAY ${targetDay}`);
   }
 
   function render() {
@@ -244,32 +260,24 @@
     tabsEl.innerHTML = "";
     const dayKeys = Object.keys(tripData.days).map(Number).sort((a,b)=>a-b);
 
+    if (!dayKeys.includes(tripData.currentDay) && dayKeys.length) {
+      tripData.currentDay = dayKeys[0];
+    }
+
     dayKeys.forEach(d => {
       const btn = document.createElement("button");
       btn.className = `day-tab ${d === tripData.currentDay ? "active" : ""}`;
-      btn.textContent = tripData.dayLabels?.[d] || `Day ${d}`;
+      btn.textContent = `DAY ${d}`;
       btn.onclick = () => { tripData.currentDay = d; render(); };
       tabsEl.appendChild(btn);
     });
-
-    const addDayBtn = document.createElement("button");
-    addDayBtn.className = "day-tab day-tab-add";
-    addDayBtn.textContent = "＋ 增加天數";
-    addDayBtn.onclick = () => {
-      const nextDay = dayKeys.length ? Math.max(...dayKeys) + 1 : 1;
-      tripData.days[nextDay] = [];
-      tripData.dayLabels[nextDay] = `Day ${nextDay}`;
-      tripData.currentDay = nextDay;
-      render();
-    };
-    tabsEl.appendChild(addDayBtn);
 
     const listEl = document.getElementById("timeline");
     listEl.innerHTML = "";
     const items = (tripData.days[tripData.currentDay] || []).sort((a,b) => a.time.localeCompare(b.time));
 
     if (items.length === 0) {
-      listEl.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px 0;">這天還沒有排行程，從上方新增第一個地點吧！</div>`;
+      listEl.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:40px 0;">DAY ${tripData.currentDay} 還沒有行程，從上方新增吧！</div>`;
       return;
     }
 
@@ -302,11 +310,8 @@
           </div>
           ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ""}
           <div class="item-footer">
-            <div>
-              <a class="map-link" href="${mapUrl}" target="_blank">📍 Google 地圖</a>
-              <span style="margin-left:10px;">✍️ ${escapeHtml(item.author || "旅伴")}</span>
-            </div>
-            <button class="vote-btn" onclick="voteItem(${item.id})">👍 想去 (${item.votes || 0})</button>
+            <a class="map-link" href="${mapUrl}" target="_blank">📍 Google 地圖</a>
+            <span>✍️ ${escapeHtml(item.author || "旅伴")}</span>
           </div>
         </div>
       `;
@@ -324,8 +329,9 @@
 
     if (!place) { alert("請輸入地點或餐廳名稱！"); return; }
 
+    if (!tripData.days[tripData.currentDay]) tripData.days[tripData.currentDay] = [];
     tripData.days[tripData.currentDay].push({
-      id: Date.now(), time, period, place, type, note, author, votes: 1
+      id: Date.now(), time, period, place, type, note, author
     });
 
     document.getElementById("inPlace").value = "";
@@ -337,11 +343,6 @@
   function deleteItem(id) {
     tripData.days[tripData.currentDay] = tripData.days[tripData.currentDay].filter(i => i.id !== id);
     render();
-  }
-
-  function voteItem(id) {
-    const item = tripData.days[tripData.currentDay].find(i => i.id === id);
-    if (item) { item.votes = (item.votes || 0) + 1; render(); }
   }
 
   function shareViaURL() {
