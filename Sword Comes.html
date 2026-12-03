@@ -1,1 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《劍來》動畫全劇情與世界觀查詢庫</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #22252a;
+      --muted: #666c75;
+      --accent: #2c4c3b; /* 青衫墨綠 */
+      --accent-light: #e7efe9;
+      --gold: #a67c37;
+      --border: #e2dfd7;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1f362a 0%, #2c4c3b 100%);
+      color: #f9f7f2;
+      padding: 32px 20px 28px;
+      text-align: center;
+      border-bottom: 3px solid var(--gold);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #cbd5ce;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* 搜尋與篩選區 */
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(246, 244, 239, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 16px 0 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 40px 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      white-space: nowrap;
+      padding: 7px 15px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .stats {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 卡片網格 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-story { background: #e8eef5; color: #2b4c7e; }
+    .badge-char { background: var(--accent-light); color: var(--accent); }
+    .badge-lore { background: #f6efe2; color: #8c621e; }
+    .badge-realm { background: #f2e8eb; color: #7d2e46; }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--gold);
+      font-weight: 600;
+      margin-top: -6px;
+    }
+
+    .card-body {
+      font-size: 0.92rem;
+      color: #363a40;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: #f2f0ea;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      grid-column: 1 / -1;
+    }
+
+    /* 境界表專用樣式 */
+    .realm-table-wrap {
+      grid-column: 1 / -1;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--accent-light);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>《劍來》故事與世界觀查詢庫</h1>
+  <p>驪珠洞天篇全解析・人物關係、關鍵劇情脈絡、核心名詞與修行體系一鍵檢索</p>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜尋人名、劇情、名詞（如：陳平安、齊靜春、本命瓷、搬山猿、劍氣長城）..." />
+      <button class="clear-btn" id="clearBtn" title="清除搜尋">✕</button>
+    </div>
+    <div class="tabs" id="categoryTabs">
+      <button class="tab-btn active" data-cat="all">全部總覽</button>
+      <button class="tab-btn" data-cat="story">劇情章節脈絡</button>
+      <button class="tab-btn" data-cat="char">核心人物檔案</button>
+      <button class="tab-btn" data-cat="lore">世界觀與伏筆</button>
+      <button class="tab-btn" data-cat="realm">修行與武道境界</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <span id="resultCount">顯示全部資料</span>
+    <span>無防雷限制・含完整伏筆揭秘</span>
+  </div>
+
+  <div class="grid" id="contentGrid"></div>
+</div>
+
+<script>
+  const database = [
+    // --- 劇情章節脈絡 ---
+    {
+      category: "story",
+      badge: "劇情・第一階段",
+      title: "泥瓶巷少年與破碎的本命瓷",
+      subtitle: "動畫第 1～4 集核心脈絡",
+      body: "大驪鐵騎踏碎小鎮寧靜，泥瓶巷孤兒陳平安因十歲時本命瓷被打碎，失去「長生橋」與修行資質，只能靠燒瓷與送藥維生。齊靜春現身鎮壓大驪宋集薪與婢女稚圭（真龍），暗中護住小鎮氣運。陳平安在廊橋初遇寧姚，並從老猿手中護住一線生機。",
+      tags: ["陳平安", "泥瓶巷", "本命瓷", "寧姚", "齊靜春", "宋集薪"]
+    },
+    {
+      category: "story",
+      badge: "劇情・第二階段",
+      title: "老龍城商隊與劍氣長城之約",
+      subtitle: "動畫第 5～10 集核心脈絡",
+      body: "各大勢力湧入驪珠洞天爭奪機緣（稚圭的真龍氣運、高承、蔡金簡等）。蔡金簡因嫉妒與貪念出手重創陳平安「長生橋」，斷其最後一線修行可能。寧姚為救陳平安不惜動用本命飛劍「天真」，兩人結下深厚生死情誼並立下未來赴劍氣長城之約。",
+      tags: ["蔡金簡", "長生橋", "天真飛劍", "寧姚", "機緣爭奪"]
+    },
+    {
+      category: "story",
+      badge: "劇情・第三階段",
+      title: "驪珠洞天降格・齊靜春身死道消",
+      subtitle: "動畫第 11～18 集核心脈絡",
+      body: "三教祖師散道留下的「驪珠洞天」面臨墜落為普通人間一州的危機。守門人齊靜春以一己之力扛下天道反噬與大驪國師崔瀺的算計，喊出「天下有我齊靜春，天下快哉，我亦快哉」。臨終前他將三方印章（山字印、水字印、齊靜春本命印）與讀書種子託付給陳平安。",
+      tags: ["齊靜春", "驪珠洞天", "崔瀺", "三方印章", "天下快哉"]
+    },
+    {
+      category: "story",
+      badge: "劇情・第四階段",
+      title: "死戰搬山猿與大驪問罪",
+      subtitle: "動畫第 19～23 集核心脈絡",
+      body: "天道反噬降臨，上古大妖「搬山猿」趁亂襲殺陳平安欲奪其氣運。陳平安僅憑凡人之軀、一雙草鞋與撼山譜拳架，硬生生以命換命拖垮搬山猿，最終由陸沉暗中推波助瀾與阿良一劍定乾坤。大驪宋長鏡問罪小鎮，卻被猛人阿良一劍逼退。",
+      tags: ["搬山猿", "撼山譜", "阿良", "宋長鏡", "陸沉"]
+    },
+    {
+      category: "story",
+      badge: "劇情・第五階段",
+      title: "草鞋少年背劍遠行・送李寶瓶求學",
+      subtitle: "動畫第 24～26 集（第一季終章）",
+      body: "齊靜春遺澤化解小鎮危機後，陳平安兌現對齊先生的承諾，背起裝滿書簡與三方印章的竹箱，手持「初一」、「十五」兩把飛劍，穿草鞋踏出小鎮，護送李寶瓶、李槐、林守一前往大隋山崖書院求學，正式開啟萬里問劍之路。",
+      tags: ["李寶瓶", "山崖書院", "初一十五", "草鞋少年", "遠行"]
+    },
+
+    // --- 核心人物檔案 ---
+    {
+      category: "char",
+      badge: "主角",
+      title: "陳平安",
+      subtitle: "泥瓶巷少年・齊靜春關門弟子",
+      body: "父母早逝的窮苦少年，本命瓷被打碎後失去長生橋，卻擁有極其堅韌的心性與純粹的「道理」。受齊靜春贈印、寧姚贈劍、陸沉傳拳，走上「純粹武夫」與「劍修」雙修之路。信奉「遇事不決，可問春風；春風不語，即隨本心」。",
+      tags: ["純粹武夫", "劍修", "撼山譜", "草鞋少年"]
+    },
+    {
+      category: "char",
+      badge: "女主角",
+      title: "寧姚",
+      subtitle: "劍氣長城天才女劍仙",
+      body: "來自浩然天下最南端「劍氣長城」的絕世天才，父母皆是戰死沙場的大劍仙。性格外冷內熱、恩怨分明，擁有本命飛劍「天真」。在驪珠洞天受陳平安多次相助，認定陳平安是值得託付性命之人。",
+      tags: ["劍氣長城", "天真", "女劍仙", "雙向奔赴"]
+    },
+    {
+      category: "char",
+      badge: "關鍵引路人",
+      title: "齊靜春",
+      subtitle: "文聖一脈二弟子・十四境大修士（散道前）",
+      body: "小鎮學塾先生，實為儒家亞聖一脈文聖座下最出色的弟子，為守護驪珠洞天百姓與化解三教因果，甘願畫地為牢六十年，最終以「春風得意馬蹄疾」之姿身死道消，為陳平安鋪就一生最正的底色。",
+      tags: ["文聖一脈", "儒家", "三方印章", "護道人"]
+    },
+    {
+      category: "char",
+      badge: "頂尖戰力",
+      title: "阿良",
+      subtitle: "文聖大弟子・浩然天下猛人劍客",
+      body: "頭戴斗笠、腰懸長刀（實為劍客），性格灑脫不羈，口頭禪「我叫阿良，善良的良」。作為齊靜春的大師兄，在關鍵時刻現身小鎮，一劍逼退大驪武神宋長鏡，並暗中指點陳平安拳法與心境。",
+      tags: ["大師兄", "文聖一脈", "刀劍雙絕", "宋長鏡"]
+    },
+    {
+      category: "char",
+      badge: "道家大佬",
+      title: "陸沉",
+      subtitle: "道教白玉京三掌教・十四境修士",
+      body: "身著破爛道袍、看似瘋癲算命的道士，實為道祖座下三掌教，與齊靜春棋逢對手。暗中推演天機，傳授陳平安「撼山譜」拳架並留下無數暗手，旨在與文聖一脈爭奪未來大道氣運。",
+      tags: ["白玉京", "三掌教", "十四境", "撼山譜"]
+    },
+    {
+      category: "char",
+      badge: "反派／幕後推手",
+      title: "崔瀺（崔東山）",
+      subtitle: "大驪國師・文聖一脈叛徒／大師兄",
+      body: "表面是大驪王朝心狠手辣的國師，處處針對齊靜春；實則亦是文聖弟子，與齊靜春師出同門卻理念相左（重勢與法度）。驪珠洞天一事後，其分魂化作白衣少年「崔東山」，後續成為陳平安的學生與最強軍師。",
+      tags: ["大驪國師", "崔東山", "文聖一脈", "布局者"]
+    },
+    {
+      category: "char",
+      badge: "小鎮夥伴",
+      title: "阮秀 & 阮邛",
+      subtitle: "兵家聖人與火神轉世",
+      body: "阮邛是大驪請來的兵家聖人，負責在龍泉鎮打造劍胚；其女阮秀整日吃糕點、性格呆萌，真實身分為遠古「火神」轉世，對純粹善良的陳平安抱有天然好感與親近。",
+      tags: ["兵家聖人", "火神轉世", "打鐵鋪", "龍泉劍"]
+    },
+    {
+      category: "char",
+      badge: "小鎮故人",
+      title: "宋集薪 & 稚圭",
+      subtitle: "大驪皇子與真龍轉世",
+      body: "宋集薪是流落泥瓶巷的大驪皇子（實為皇帝私生子），隱忍深沉；其貼身婢女稚圭實為小鎮最大機緣「真龍」轉世。兩人與陳平安曾比鄰而居，最終因各自立場與大道不同而分道揚鑣。",
+      tags: ["大驪皇子", "真龍機緣", "泥瓶巷", "分道揚鑣"]
+    },
+    {
+      category: "char",
+      badge: "同鄉晚輩",
+      title: "李寶瓶、李槐、林守一",
+      subtitle: "齊靜春學生・陳平安護送對象",
+      body: "李寶瓶聰慧赤誠，視陳平安為「小師叔」；李槐是愛吹牛卻講義氣的「李二爺」；林守一資質極佳但性格孤傲。三人皆是齊靜春看重的讀書種子，由陳平安一路護送前往山崖書院。",
+      tags: ["小師叔", "李二爺", "山崖書院", "讀書種子"]
+    },
+
+    // --- 世界觀與伏筆 ---
+    {
+      category: "lore",
+      badge: "核心地標",
+      title: "驪珠洞天",
+      subtitle: "三教祖師散道之地",
+      body: "原本是獨立於浩然天下之外的小天地，由儒釋道三教祖師聯手開闢以鎮壓天道氣運。洞天每六十年一輪迴，小鎮居民世代受氣運滋養卻不得長生；洞天墜落後正式併入大驪版圖（改名龍泉郡）。",
+      tags: ["三教祖師", "龍泉郡", "天道氣運", "六十年輪迴"]
+    },
+    {
+      category: "lore",
+      badge: "關鍵伏筆",
+      title: "本命瓷與長生橋",
+      subtitle: "陳平安無法修行的真相",
+      body: "小鎮孩童出生時皆有一尊與性命相連的「本命瓷」，代表踏入修行的「長生橋」。陳平安十歲時本命瓷被大驪暗中打碎（實為有人欲奪其先天無垢之軀的機緣），導致他先天斷絕練氣士之路，被迫轉走極限肉身武道。",
+      tags: ["長生橋", "練氣士", "機緣掠奪", "絕境逢生"]
+    },
+    {
+      category: "lore",
+      badge: "齊靜春遺澤",
+      title: "三方本命印章",
+      subtitle: "山字印・水字印・齊靜春印",
+      body: "齊靜春臨終前留給陳平安的三方大印：山字印可鎮壓邪祟、凝聚山岳之力；水字印可平息水患、滋養神魂；齊靜春私印則蘊含其畢生儒家浩然正氣與讀書種子，是陳平安前期保命與立心之本。",
+      tags: ["山字印", "水字印", "浩然正氣", "護身重寶"]
+    },
+    {
+      category: "lore",
+      badge: "本命飛劍",
+      title: "初一 與 十五",
+      subtitle: "陳平安的雙本命飛劍",
+      body: "籠中雀「初一」與井中月「十五」，皆為無上劍胚所化。初一主殺伐破陣、鋒芒畢露；十五主守護定心、如月映水。在寧姚與阮邛的幫助下，成為陳平安日後躋身劍修的核心依仗。",
+      tags: ["籠中雀", "井中月", "本命飛劍", "劍修"]
+    },
+    {
+      category: "lore",
+      badge: "地理格局",
+      title: "浩然天下 與 劍氣長城",
+      subtitle: "世界版圖概覽",
+      body: "《劍來》世界分為多座天下，主角身處「浩然天下」（儒家主導，大驪、大隋等王朝林立）；浩然天下最南端為「劍氣長城」，萬年來無數劍修在此死守，抵禦南方「蠻荒天下」妖族大軍北上。",
+      tags: ["浩然天下", "蠻荒天下", "劍氣長城", "版圖設定"]
+    }
+  ];
+
+  const realmTableHTML = `
+    <div class="realm-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>體系分類</th>
+            <th>境界劃分（由低至高）</th>
+            <th>核心特徵與代表人物</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>山上練氣士</strong><br><small>（儒釋道／劍修）</small></td>
+            <td>
+              <strong>下五境：</strong>銅皮、草根、柳筋、骨氣、鑄爐<br>
+              <strong>中五境：</strong>洞府、觀海、龍門、金丹、元嬰<br>
+              <strong>上五境：</strong>玉璞、仙人、飛升、<strong>十四境</strong>
+            </td>
+            <td>
+              吸納天地靈氣修行，重資質與長生橋。<br>
+              <strong>代表：</strong>齊靜春（散道前十四境）、陸沉（十四境）、蔡金簡（中五境）。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>純粹武夫</strong><br><small>（肉身打熬體系）</small></td>
+            <td>
+              <strong>一境至六境：</strong>泥胚、木胎、水銀、英魂、金身、羽化<br>
+              <strong>武道止境：</strong>七境、八境、九境（武神）、<strong>十境（氣盛／神到）</strong>
+            </td>
+            <td>
+              不靠靈氣與飛劍，全憑一雙拳頭打熬氣血與武道真意，同境近戰無敵，破境極難。<br>
+              <strong>代表：</strong>陳平安（前期走此路）、宋長鏡（九境武神）。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>劍修專屬</strong><br><small>（攻伐第一）</small></td>
+            <td>
+              依附練氣士境界，但同境戰力遠超一般修士；擁有「本命飛劍」並領悟劍意。
+            </td>
+            <td>
+              寧可站著死、絕不跪著生，殺力冠絕天下。<br>
+              <strong>代表：</strong>寧姚、阿良、老大劍仙（陳清都）。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  const grid = document.getElementById("contentGrid");
+  const searchInput = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("clearBtn");
+  const resultCount = document.getElementById("resultCount");
+  const tabBtns = document.querySelectorAll(".tab-btn");
+
+  let currentCat = "all";
+  let currentKeyword = "";
+
+  function render() {
+    const kw = currentKeyword.trim().toLowerCase();
+    grid.innerHTML = "";
+
+    // 如果單獨選「境界體系」，直接顯示完整對照表
+    if (currentCat === "realm") {
+      grid.innerHTML = realmTableHTML;
+      resultCount.textContent = "顯示：修行與武道境界對照表";
+      return;
+    }
+
+    const filtered = database.filter(item => {
+      const matchCat = currentCat === "all" || item.category === currentCat;
+      if (!matchCat) return false;
+      if (!kw) return true;
+
+      const searchableText = [
+        item.title,
+        item.subtitle,
+        item.body,
+        item.badge,
+        ...item.tags
+      ].join(" ").toLowerCase();
+
+      return searchableText.includes(kw);
+    });
+
+    // 若在「全部總覽」且有搜尋境界關鍵字，也把境界表附上
+    const showRealmInAll =
+      currentCat === "all" &&
+      (!kw || ["境界", "武夫", "十四境", "金丹", "元嬰", "玉璞", "飛升", "練氣", "武神"].some(k => kw.includes(k) || k.includes(kw)));
+
+    if (filtered.length === 0 && !showRealmInAll) {
+      grid.innerHTML = `<div class="empty-state">找不到與「<strong>${currentKeyword}</strong>」相關的資料，試試看搜尋其他角色或關鍵字（如：齊靜春、寧姚、本命瓷）。</div>`;
+      resultCount.textContent = "共 0 筆結果";
+      return;
+    }
+
+    filtered.forEach(item => {
+      const badgeClass =
+        item.category === "story" ? "badge-story" :
+        item.category === "char" ? "badge-char" : "badge-lore";
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">${item.title}</div>
+          <span class="badge ${badgeClass}">${item.badge}</span>
+        </div>
+        <div class="subtitle">${item.subtitle}</div>
+        <div class="card-body">${item.body}</div>
+        <div class="tags">
+          ${item.tags.map(t => `<span class="tag">#${t}</span>`).join("")}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    if (showRealmInAll) {
+      const wrapper = document.createElement("div");
+      wrapper.style.gridColumn = "1 / -1";
+      wrapper.innerHTML = realmTableHTML;
+      grid.appendChild(wrapper);
+    }
+
+    resultCount.textContent = `共顯示 ${filtered.length} 筆條目` + (showRealmInAll ? " ＋ 境界對照表" : "");
+  }
+
+  searchInput.addEventListener("input", (e) => {
+    currentKeyword = e.target.value;
+    clearBtn.style.display = currentKeyword ? "block" : "none";
+    render();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    currentKeyword = "";
+    clearBtn.style.display = "none";
+    render();
+  });
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      tabBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentCat = btn.dataset.cat;
+      render();
+    });
+  });
+
+  render();
+</script>
+
+</body>
+</html>
 
