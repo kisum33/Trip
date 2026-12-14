@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>薩維爾街的秘密裁縫｜文字冒險遊戲</title>
+  <style>
+    :root {
+      --bg: #141312;
+      --card: #1f1d1b;
+      --border: #3a342e;
+      --gold: #c8a97e;
+      --text: #e8e2d9;
+      --muted: #9c9286;
+      --accent: #8c2d19;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", serif;
+      line-height: 1.7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 600px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 {
+      font-size: 1.25rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+    .stats {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+    }
+    .stat-badge {
+      background: #2a2724;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .story-box {
+      min-height: 180px;
+      font-size: 1.05rem;
+      margin-bottom: 24px;
+      white-space: pre-line;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    button {
+      background: #272421;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 0.98rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover {
+      background: #332e29;
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    .restart-btn {
+      background: var(--accent);
+      border-color: #a83820;
+      text-align: center;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    .restart-btn:hover {
+      background: #a83820;
+    }
+    .ending-tag {
+      display: inline-block;
+      color: var(--gold);
+      font-weight: bold;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>✂️ 薩維爾街的秘密裁縫</h1>
+      <div class="stats">
+        <span class="stat-badge">警戒值：<span id="suspicion">0</span>/3</span>
+        <span class="stat-badge">線索：<span id="clues">0</span></span>
+      </div>
+    </header>
+
+    <div id="story" class="story-box"></div>
+    <div id="choices" class="choices"></div>
+  </div>
+
+  <script>
+    let state = {
+      suspicion: 0,
+      clues: 0
+    };
+
+    const scenes = {
+      start: {
+        text: "1924年，倫敦霧夜。你的裁縫店壁爐正劈啪作響。\n\n門鈴突然響起，走進來一位穿著濕透大衣的陌生紳士。他眼神銳利，要求在明天清晨前改好一件「法蘭絨雙排扣大衣」的內裡。\n\n你注意到他的袖口沾著罕見的普魯士藍墨水。",
+        choices: [
+          { text: "禮貌接下訂單，親自替他量身並試探口風", next: "measure", effect: { clues: 1 } },
+          { text: "拒絕急件，暗示店裡今晚不接生客", next: "refuse", effect: { suspicion: 1 } },
+          { text: "直接盯著他的袖口，低聲唸出情報局暗號", next: "codeword", effect: { suspicion: 1, clues: 1 } }
+        ]
+      },
+      measure: {
+        text: "你拿起軟尺，借著量肩寬的瞬間，指尖觸碰到他左胸內袋裡硬邦邦的金屬圓筒。\n\n紳士低聲說：「布料不用太好，但暗袋的針腳必須用雙股絲線，防水。」這正是情報局轉交膠卷的標準暗語。",
+        choices: [
+          { text: "「沒問題，我們只用最頂級的日本銅氨絲內裡。」（接下任務）", next: "accept_job", effect: { clues: 1 } },
+          { text: "假裝失手掉下粉餅，趁彎腰時偷看他的皮鞋泥土", next: "inspect_shoes", effect: { clues: 1, suspicion: 1 } }
+        ]
+      },
+      refuse: {
+        text: "紳士眉頭微蹙，從懷裡掏出一枚金鎊放在工作台上：「我付三倍工錢。而且，皇家海軍部的『那批布料』明天就要起運了。」\n\n他提到了最高機密代號，看來他確實是自己人，但你的推託讓他產生了戒心。",
+        choices: [
+          { text: "立刻改口收下金鎊，請他進裡間喝杯熱茶", next: "accept_job", effect: {} },
+          { text: "堅持趕客，認為這可能是敵國特務的釣魚陷阱", next: "ending_coward", effect: {} }
+        ]
+      },
+      codeword: {
+        text: "你壓低聲音：「倫敦的雨，總是淋濕威斯敏斯特的鐘。」\n\n紳士全身緊繃，右手瞬間摸向大衣口袋——那是拔槍的姿勢！你這才意識到，這不是英國情報局的接頭暗號，而是歐陸某個秘密結社的舊暗語。",
+        choices: [
+          { text: "立刻舉起裁縫大剪刀防身，並踢翻燙衣板", next: "fight", effect: { suspicion: 1 } },
+          { text: "鎮定地笑笑，補上一句：「這是新舞台劇的台詞，先生喜歡嗎？」", next: "bluff", effect: { clues: 1 } }
+        ]
+      },
+      inspect_shoes: {
+        text: "你撿起粉餅時，看見他鞋跟沾著泰晤士河東岸碼頭特有的紅褐色煤渣。\n\n紳士冷冷地看著你：「裁縫師的眼睛不該看客人的鞋底。」雖然你掌握了他的行蹤，但他的警惕心已經拉滿。",
+        choices: [
+          { text: "順勢誇獎他的牛津鞋做工精良，轉移話題", next: "accept_job", effect: {} },
+          { text: "直接拆穿他剛從東岸碼頭過來", next: "fight", effect: { suspicion: 2 } }
+        ]
+      },
+      bluff: {
+        text: "紳士盯著你看了足足五秒，緊繃的肩膀終於放鬆下來，嘴角勾起一抹冷笑：「有意思的裁縫。替我把這件大衣的墊肩拆掉，裡面有東西交給明天早上九點第一個上門的客人。」",
+        choices: [
+          { text: "點頭答應，送走紳士後立刻拆開墊肩檢查", next: "inspect_pad", effect: { clues: 1 } },
+          { text: "什麼都不問，照規矩辦事，絕不偷看機密", next: "ending_professional", effect: {} }
+        ]
+      },
+      accept_job: {
+        text: "紳士留下大衣後便消失在濃霧中。工作台上只剩下那件沉甸甸的法蘭絨大衣。\n\n你在左邊墊肩摸到了一個夾層。此時窗外傳來急促的腳步聲，有人正在巷口徘徊。",
+        choices: [
+          { text: "迅速拆開墊肩，把裡面的微縮膠卷換成空白底片", next: "inspect_pad", effect: { clues: 1 } },
+          { text: "吹熄煤氣燈，拿著大衣從後門密道撤離", next: "ending_escape", effect: {} }
+        ]
+      },
+      inspect_pad: {
+        text: "你用拆線刀小心劃開縫線，裡面是一張寫著「明日午時，多佛港三號碼頭」的密碼紙，還有一枚雙頭鷹徽章。\n\n原來他根本不是英國特務，而是企圖竊取海軍布防圖的敵國間諜！",
+        choices: [
+          { text: "將假情報縫回大衣，明早交給接頭人來個甕中捉鼈", next: "ending_mastermind", effect: {} },
+          { text: "連夜帶著真情報趕往蘇格蘭場報案", next: "ending_hero", effect: {} }
+        ]
+      },
+      fight: {
+        text: "對方拔出消音手槍扣下板機！子彈擦過你的肩膀，打碎了身後的穿衣鏡。你順手將滾燙的鑄鐵熨斗砸向對方，趁他痛呼時拉響了店裡的警報鈴。",
+        choices: [
+          { text: "查看結果", next: "ending_survivor", effect: {} }
+        ]
+      },
+      ending_coward: {
+        ending: "【結局一：明哲保身的裁縫】",
+        text: "你關上了大門，拉下百葉窗。第二天報紙頭條報導，皇家海軍機密失竊。\n\n你保住了性命，繼續在薩維爾街安穩地量身、裁布，但每當下雨的夜晚，你總會想起那個帶著普魯士藍墨水的背影。"
+      },
+      ending_professional: {
+        ending: "【結局二：絕對中立的職人】",
+        text: "你完美地修復了大衣內裡，針腳細密得連放大鏡都看不出破綻。隔天早上，一位戴著面紗的女士取走了大衣，留下一袋鑽石。\n\n你不問立場，只忠於手藝，成為倫敦地下世界最受敬重的傳奇裁縫。"
+      },
+      ending_escape: {
+        ending: "【結局三：霧夜潛行者】",
+        text: "你帶著大衣沿著泰晤士河畔的暗巷一路狂奔，成功甩掉了跟蹤者，並在黎明前將大衣親手交給了海軍情報處長。\n\n雖然你的裁縫店被迫暫時歇業，但你獲得了女王親自頒發的秘密勳章。"
+      },
+      ending_mastermind: {
+        ending: "【結局四：局中局大師】",
+        text: "你用完美的藏針縫法將假布防圖縫回墊肩。隔天清晨，當敵國間諜興高采烈地拿走大衣時，早已埋伏在外的英國特工一舉搗毀了整個間諜網。\n\n你的針線，比任何武器都還要致命。"
+      },
+      ending_hero: {
+        ending: "【結局五：破曉的吹哨人】",
+        text: "你在大霧中狂奔三英里，終於在午夜前將密碼紙交給了蘇格蘭場。\n\n多佛港的危機順利解除，而你的店門口隔天掛上了「皇家御用裁縫」的金色徽章。"
+      },
+      ending_survivor: {
+        ending: "【結局六：浴血的剪刀手】",
+        text: "巡警聽到鈴聲後迅速趕到，制伏了受傷的間諜。你雖然左肩中彈，但憑藉這份功勞，成功瓦解了敵國的潛伏行動。\n\n休養三個月後，你左手拿著粉餅，再次站回了熟悉的裁縫桌前。"
+      }
+    };
+
+    function updateUI() {
+      document.getElementById("suspicion").textContent = state.suspicion;
+      document.getElementById("clues").textContent = state.clues;
+    }
+
+    function renderScene(sceneKey) {
+      const scene = scenes[sceneKey];
+      const storyEl = document.getElementById("story");
+      const choicesEl = document.getElementById("choices");
+
+      choicesEl.innerHTML = "";
+
+      if (scene.ending) {
+        storyEl.innerHTML = `<div class="ending-tag">${scene.ending}</div>\n${scene.text}\n\n（最終線索數：${state.clues}｜最終警戒值：${state.suspicion}）`;
+        const restartBtn = document.createElement("button");
+        restartBtn.textContent = "🔄 重新開始遊戲";
+        restartBtn.className = "restart-btn";
+        restartBtn.onclick = startGame;
+        choicesEl.appendChild(restartBtn);
+        return;
+      }
+
+      storyEl.textContent = scene.text;
+
+      scene.choices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.textContent = choice.text;
+        btn.onclick = () => {
+          if (choice.effect.suspicion) state.suspicion += choice.effect.suspicion;
+          if (choice.effect.clues) state.clues += choice.effect.clues;
+          updateUI();
+
+          if (state.suspicion >= 3 && !scenes[choice.next].ending) {
+            renderScene("fight");
+          } else {
+            renderScene(choice.next);
+          }
+        };
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function startGame() {
+      state = { suspicion: 0, clues: 0 };
+      updateUI();
+      renderScene("start");
+    }
+
+    startGame();
+  </script>
+</body>
+</html>
