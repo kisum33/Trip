@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>品位室｜展場幸運轉輪盤</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f1215;
+      --card: #181d22;
+      --gold: #d4af37;
+      --gold-light: #f3e5ab;
+      --gold-dark: #9c7a1f;
+      --text: #f5f2eb;
+      --muted: #9da4ab;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1f262e 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
+      padding: 20px 16px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      color: var(--gold);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Noto Serif TC", serif;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--text);
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: min(92vw, 420px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 26px;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 15px solid transparent;
+      border-right: 15px solid transparent;
+      border-top: 28px solid var(--gold-light);
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.75));
+      z-index: 10;
+    }
+
+    .wheel-border {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 12px;
+      background: linear-gradient(145deg, #ebd07a, var(--gold-dark), #d4af37);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.65),
+        inset 0 0 12px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #2b333b, #0e1114);
+      border: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-light);
+      font-family: "Noto Serif TC", serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #ebd07a 0%, #c49b2c 100%);
+      color: #171308;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 48px;
+      font-family: "Noto Serif TC", serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.3);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .spin-btn:active {
+      transform: scale(0.96);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* 結果彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(180deg, #1d2329 0%, #14181c 100%);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      border-radius: 20px;
+      padding: 30px 24px;
+      text-align: center;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75);
+      animation: pop 0.25s ease-out;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-label {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .modal-result {
+      font-family: "Noto Serif TC", serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.35;
+    }
+
+    .modal-note {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      color: var(--gold-light);
+      font-size: 12px;
+    }
+
+    .close-btn {
+      background: transparent;
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 10px 30px;
+      font-family: "Noto Sans TC", sans-serif;
+      font-size: 15px;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">PINWEISHI BESPOKE</div>
+    <h1>品位室 幸運轉輪盤</h1>
+  </header>
+
+  <div class="wheel-wrapper">
+    <div class="pointer"></div>
+    <div class="wheel-border">
+      <canvas id="wheel" width="800" height="800"></canvas>
+    </div>
+    <div class="center-cap">品位室</div>
+  </div>
+
+  <button id="spinBtn" class="spin-btn">開始抽獎</button>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-label">Result</div>
+      <div id="modalResult" class="modal-result"></div>
+      <div id="modalNote" class="modal-note"></div>
+      <button id="closeBtn" class="close-btn">確認 / 關閉</button>
+    </div>
+  </div>
+
+  <script>
+    // 共 10 格：謝謝惠顧 4、追蹤品位室 IG 2、拍照打卡再轉一次 1、訂製贈領帶 1、租借折扣 1000$ 1、訂製折扣 2000$ 1
+    const segments = [
+      { label: "謝謝惠顧", short: "謝謝惠顧", color: "#272d34", textColor: "#cfd4da", verify: false, note: "感謝您的參與，歡迎至攤位參觀體驗！" },
+      { label: "追蹤品位室 IG", short: "追蹤品位室 IG", color: "#1d4640", textColor: "#e9fff9", verify: false, note: "追蹤品位室 Instagram，掌握最新西服穿搭與活動資訊。" },
+      { label: "謝謝惠顧", short: "謝謝惠顧", color: "#323942", textColor: "#cfd4da", verify: false, note: "感謝您的參與，歡迎至攤位參觀體驗！" },
+      { label: "訂製贈領帶", short: "訂製贈領帶", color: "#6e3824", textColor: "#fff4eb", verify: true, note: "憑此畫面預約門市訂製，即贈精選領帶一條。" },
+      { label: "謝謝惠顧", short: "謝謝惠顧", color: "#272d34", textColor: "#cfd4da", verify: false, note: "感謝您的參與，歡迎至攤位參觀體驗！" },
+      { label: "拍照打卡再轉一次", short: "打卡再轉一次", color: "#224059", textColor: "#edf6ff", verify: false, note: "現場拍照打卡或發限動標記品位室，即可再轉一次！" },
+      { label: "謝謝惠顧", short: "謝謝惠顧", color: "#323942", textColor: "#cfd4da", verify: false, note: "感謝您的參與，歡迎至攤位參觀體驗！" },
+      { label: "租借折扣 1000$", short: "租借折 1000$", color: "#7a2a2a", textColor: "#fff6ed", verify: true, note: "恭喜獲得租借折抵 $1,000！" },
+      { label: "追蹤品位室 IG", short: "追蹤品位室 IG", color: "#1d4640", textColor: "#e9fff9", verify: false, note: "追蹤品位室 Instagram，掌握最新西服穿搭與活動資訊。" },
+      { label: "訂製折扣 2000$", short: "訂製折 2000$", color: "#b58b1f", textColor: "#171204", verify: true, note: "恭喜獲得展場大獎！訂製折抵 $2,000！" }
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalResult = document.getElementById("modalResult");
+    const modalNote = document.getElementById("modalNote");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const size = canvas.width;
+    const center = size / 2;
+    const radius = center;
+    const arc = (2 * Math.PI) / segments.length;
+
+    let currentAngle = 0;
+    let isSpinning = false;
+
+    function drawWheel() {
+      ctx.clearRect(0, 0, size, size);
+
+      segments.forEach((seg, i) => {
+        const startAngle = currentAngle + i * arc;
+        const endAngle = startAngle + arc;
+
+        // 扇形
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = seg.color;
+        ctx.fill();
+
+        // 分隔金線
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "rgba(212, 175, 55, 0.78)";
+        ctx.stroke();
+
+        // 外圈金色裝飾小圓點
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + arc / 2);
+        ctx.beginPath();
+        ctx.arc(radius - 16, 0, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#f3e5ab";
+        ctx.fill();
+
+        // 繪製文字（使用質感襯線體）
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = seg.textColor;
+        ctx.font = "700 30px 'Noto Serif TC', 'Noto Sans TC', serif";
+        ctx.fillText(seg.short, radius - 38, 0);
+        ctx.restore();
+      });
+    }
+
+    function spin() {
+      if (isSpinning) return;
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const extraTurns = (7 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+      const randomOffset = Math.random() * 2 * Math.PI;
+      const startAngle = currentAngle;
+      const targetAngle = currentAngle + extraTurns + randomOffset;
+      const duration = 4500;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+
+        currentAngle = startAngle + (targetAngle - startAngle) * eased;
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          currentAngle = currentAngle % (2 * Math.PI);
+          isSpinning = false;
+          spinBtn.disabled = false;
+          showResult();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function showResult() {
+      const pointerAngle = (1.5 * Math.PI - currentAngle + 2 * Math.PI) % (2 * Math.PI);
+      const winningIndex = Math.floor(pointerAngle / arc) % segments.length;
+      const winner = segments[winningIndex];
+
+      modalResult.textContent = winner.label;
+      if (winner.verify) {
+        modalNote.innerHTML = `${winner.note}<br><span class="modal-badge">請出示此畫面給現場人員登記</span>`;
+      } else {
+        modalNote.textContent = winner.note;
+      }
+      modalBackdrop.classList.add("show");
+    }
+
+    // 確保網頁字體載入後再重繪一次，避免先顯示系統預設字體
+    document.fonts.ready.then(() => drawWheel());
+    drawWheel();
+
+    spinBtn.addEventListener("click", spin);
+    closeBtn.addEventListener("click", () => modalBackdrop.classList.remove("show"));
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove("show");
+    });
+  </script>
+</body>
+</html>
